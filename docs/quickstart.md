@@ -31,7 +31,7 @@ neb-fast indices \
 ```
 
 Open `index_maps/li/compare_indices.html` to inspect annotated initial/final
-atom projections and the sortable index table. The viewer exports a CSV
+atom projections and the scrollable index table. The viewer exports a CSV
 containing both **zero-based Python indices** and **one-based labels** to
 avoid confusion. In the Li examples, index 0 is the Li atom; in the H₂
 example indices 0 and 1 are the two H atoms.

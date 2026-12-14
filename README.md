@@ -54,7 +54,7 @@ conda activate neb-fast
 neb-fast doctor
 ```
 
-The base environment can inspect atom indices and validate examples **without downloading a pretrained model**. To compute MLIP energies, install the corresponding optional dependencies:
+Alternatively, use `python -m pip install -r requirements.txt` for the lightweight setup; `requirements-mace.txt` and `requirements-chgnet.txt` select the respective optional calculators. The base environment can inspect atom indices and validate examples **without downloading a pretrained model**. To compute MLIP energies, install the corresponding optional dependencies:
 
 ```bash
 # MACE-MP screening; first use may download official model weights

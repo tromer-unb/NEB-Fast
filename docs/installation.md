@@ -42,7 +42,7 @@ python -m pip install "git+https://github.com/tromer-unb/NEB-Fast.git"
 This base form is for **validation**; install `.[viz]` to generate index plots
 and `.[mace]` (or `.[chgnet]`) to actually evaluate model energies.
 
-## Model-specific extras
+Equivalent repository requirement files are provided for users accustomed to `pip install -r`:\n\n```bash\npython -m pip install -r requirements.txt\n# For actual model-energy screening, choose ONE of:\npython -m pip install -r requirements-mace.txt\npython -m pip install -r requirements-chgnet.txt\n```\n\n## Model-specific extras
 
 ```bash
 # For actual MACE-MP energy evaluations:
