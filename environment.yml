@@ -1,0 +1,16 @@
+name: neb-fast
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy>=1.26
+  - ase>=3.23
+  - scipy
+  - matplotlib-base>=3.8
+  - pip
+  - pip:
+      - -e .[viz]
+# Lightweight environment for input validation, visualization and offline analysis.
+# For actual MACE screening, run: python -m pip install -e '.[mace]'
+# For CHGNet screening instead, run: python -m pip install -e '.[chgnet]'
+# MACE weights are NOT bundled and may be downloaded on first model use.

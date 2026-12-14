@@ -1,0 +1,219 @@
+\documentclass[journal=jctcce,manuscript=article,layout=onecolumn]{achemso}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{array}
+\usepackage{url}
+\graphicspath{{figures/}}
+\newcommand{\NEBF}{\textsc{NEB Fast}}
+\newcommand{\Epk}{\widehat{\Delta E}_{\mathrm{path}}}
+\newcommand{\Ang}{\,\mathrm{\AA}}
+\newcommand{\calls}{N_{\mathrm{eval}}}
+\title[Low-cost pathway screening]{\NEBF: A Low-Cost, Generalizable NEB-Inspired Method for Reaction-Path Screening in Large Atomistic Systems}
+\author{Author names to be supplied}
+\affiliation{Affiliation and postal address to be supplied prior to submission}
+\email{corresponding.author@example.org}
+\date{}
+\begin{document}
+\begin{abstract}
+Identifying plausible atomistic reaction pathways in large systems is often limited by the repeated energy and force evaluations required for conventional minimum-energy-path optimization. We introduce \NEBF, a lightweight, NEB-inspired \emph{screening} framework that constructs candidate paths between user-specified endpoint structures, selects geometrically consistent configurations with descriptor-based clustering and dynamic programming, and evaluates a small number of intermediate energies. Rather than claiming saddle-point convergence, the method estimates a path-conditioned energy peak useful for prioritizing mechanisms for subsequent refinement. The implementation exposes mobile-atom indices, stochastic displacement bounds, image count, and an optional local-relaxation radius; the low-cost screening stage leaves the remaining environment fixed. Using a pretrained machine-learned interatomic potential, we demonstrate nine-image, 17--59-evaluation screening protocols for Li transport and lateral diffusion on graphene and H$_2$ dissociation on Ag(111), including replicated supercells containing up to 3,201 atoms. For 974-atom H$_2$/Ag(111), a 31-evaluation screen yields a midpoint-audited peak of \SI{1.306}{\electronvolt} versus \SI{1.645}{\electronvolt} for direct interpolation under the same potential; random-seed variability is explicitly quantified. The number of model evaluations remains prescribed by the sampling budget, although inference time and memory increase with system size. \NEBF\ provides an accessible, reproducible front-end for high-throughput pathway triage, with clear separation between inexpensive screening and optional, more expensive transition-state validation.
+\end{abstract}
+
+\section{Introduction}
+Reaction pathways connect atomic configurations with the rearrangements that control transport, adsorption, diffusion, catalysis, and structural transformations. Transition-state theory relates kinetic observables to the energetic and entropic properties of the activated region,\cite{eyring1935,hohenberg1964,kohn1965,pbe1996} while atomistic calculations provide a microscopic description of the intermediate configurations. For realistic surfaces and solids, identifying plausible paths can be a substantial undertaking even before a converged transition state is required.\cite{norskov2009,grimme2019,kresse1996}
+
+The nudged elastic band (NEB) family is a foundational approach to minimum-energy-path (MEP) optimization. Among its important developments are improved tangent estimates, climbing images, more stable elastic-band variants, and refinements to the optimization strategy.\cite{henkelman2000climb,henkelman2000tangent,trygubenko2004,sheppard2008,normneb2026} The dimer approach provides a complementary saddle-point search strategy,\cite{henkelman1999} while the string method and growing-string approaches represent pathways through alternative discretizations and optimization procedures.\cite{string2002,string2007,maragliano2006} Geometry-aware path initialization can mitigate unrealistic interpolations, as demonstrated by the image-dependent pair-potential (IDPP) method.\cite{smidstrup2014} These advances are essential when a converged saddle point and an activation barrier are the required outputs. They do not, however, eliminate the practical distinction between \emph{screening} a large set of candidate reactions and \emph{refining} a small subset to a high-accuracy MEP.
+
+Data-driven interatomic models have considerably widened access to atomistic exploration. Foundational representations based on symmetry-aware descriptors, Gaussian approximation potentials, and neural networks established routes toward useful learned potential-energy surfaces.\cite{behler2007,bartok2013,smith2017,schutt2018} Subsequent force-field methodologies have emphasized uncertainty, locality, transferability, and physically informed architectures.\cite{deringer2019,unke2021,himanen2020} Equivariant message passing, universal graph potentials, and foundation models have extended the accessible system size and chemical coverage.\cite{batzner2022,batatia2024,deng2023,chen2022} These models accelerate individual energy/force calculations, but screening throughput is still influenced by how many configurations are sent to a model.
+
+An important complementary direction is to reduce the number of expensive calculations along a pathway. Gaussian-process-assisted NEB, low-scaling surrogate approaches, and comparisons of learned path optimizers demonstrate substantial savings for selected benchmark systems.\cite{koistinen2017,koistinen2019,garrido2019,kasta2019} Recent studies further explore implicit continuous path representations, transferable geometric priors, reproducible automation, and chemical reaction models specialized for high-throughput pathway generation.\cite{implicit2025,geometric2025,repro2026,anstine2026} Automated surface-path workflows, including NEBscape, underscore the growing importance of robust orchestration and chemical generality.\cite{nebs2026,review2025} Our method is not presented as the first use of few energy evaluations, learned potentials, or graph-based path selection. Its narrower design target is an easy-to-specify, fixed-evaluation-budget pathway \emph{screen} that can be applied to large mapped atomistic structures without retraining a reaction-specific potential or optimizing all substrate coordinates at every image.
+
+A screening tool should answer a different question from CI-NEB. It need not certify the exact first-order saddle point to be useful for excluding implausible mechanisms, distinguishing obviously unfavorable pathways, or prioritizing candidates. What matters at this stage is consistency of the selected atomic sequence, a physically interpretable reaction coordinate, a transparently defined energy proxy, and an affordable number of model evaluations. The approach is especially attractive in high-throughput materials discovery, where automated atomistic infrastructures and databases already provide many potential starting configurations.\cite{larsen2017,ong2013,jain2013,chan2021,tran2022,ulissi2017}
+
+Here we present \NEBF, an NEB-inspired reaction-path screening workflow. The user supplies two atom-mapped structures, chooses the atoms involved in the reaction, and controls a short stochastic candidate ensemble. Structural descriptors, $k$-medoids filtering, and dynamic programming select a connected path. Explicit collision and midpoint checks provide inexpensive quality controls. A local neighborhood radius is available in the original optional refinement workflow, whereas the fixed-budget tests reported here use a frozen environment and a pretrained potential. We assess the method across three contrasting processes: Li permeation through graphene, Li lateral migration on graphene, and H$_2$ dissociation on Ag(111). We emphasize \emph{scalability of the screening budget}, quantify where stochastic paths help or do not help, and state the limits of fixed-environment, path-conditioned energy profiles.
+
+\section{Methodology}
+\subsection{Scope and input specification}
+\NEBF\ accepts initial and final structures with matching atom identities, species ordering, simulation cells, and periodic boundary conditions. The user explicitly selects the reactive subset $\mathcal M=\{i_1,\ldots,i_m\}$ using zero-based indices. In the screened large-system mode, the positions of the complementary environment $\mathcal F$ are identical at both endpoints and remain fixed throughout candidate generation and evaluation. The source implementation also supports a per-atom displacement specification for corresponding initial and final indices; the lean ASE-based screening interface exposes a common displacement magnitude and a random seed. The indices can be inspected before running any calculation with a separate Python visualization script, which exports a table and annotated views for initial and final configurations.
+
+The original framework includes optional local relaxation, controlled by a radius $R_{\mathrm{opt}}$ centered on the chosen reactive atoms, an optimizer threshold, and a choice of whether the reactive coordinates and/or nearby substrate atoms can move. The principal fixed-budget experiments in this paper use \emph{no local relaxation}; hence the reported evaluation budgets are not silently augmented by iterative force optimizations. This separation is deliberate: the inexpensive screen selects candidates, while local environmental optimization or CI-NEB may subsequently be applied only to promising trajectories.
+
+\subsection{Discretized endpoint interpolation and candidate generation}
+For $K$ images at progress values $\lambda_k=k/(K-1)$, the initial reference path is an interpolation between the mobile coordinates of the endpoint structures:
+\begin{equation}
+\mathbf R_k^{(0)}=\mathbf R_\mathrm{A}+
+  \lambda_k\,\Delta_\mathrm{MIC}(\mathbf R_\mathrm{A},\mathbf R_\mathrm{B}),
+\qquad k=0,\ldots,K-1 ,
+\label{eq:interpolation}
+\end{equation}
+where $\Delta_\mathrm{MIC}$ uses the minimum-image convention along periodic directions. At each interior image, the reactive coordinates are perturbed within user-controlled bounds, using a reproducible pseudorandom seed. Optionally, perturbations are projected orthogonally to the reference progress direction so that sampling explores local path alternatives without arbitrarily shifting the reaction progress.
+
+A pairwise short-contact filter discards configurations that violate species-aware geometric thresholds derived from covalent radii or explicitly specified chemistry-based limits. This filter is applied to pairs involving at least one mobile atom; fixed--fixed contacts do not cause rejection. Rejected candidates need not be evaluated by the potential, so the number of \emph{actual} model calls may be lower than the nominal budget.
+
+\subsection{Structural clustering and global path selection}
+For each valid configuration, a compact descriptor concatenates periodic sine/cosine coordinates of the mobile atoms, pair distances within $\mathcal M$, and nearest contacts between mobile and fixed atoms. This construction provides size-independent descriptor dimensionality for a fixed mobile set, rather than comparing full-system Cartesian vectors. Candidates at the same $\lambda_k$ are grouped by $k$-medoids, retaining representative and low-energy configurations. The unperturbed reference image is retained as an available fallback candidate, preventing the clustering stage from discarding the original path solely for descriptor redundancy.
+
+The selected sequence $P=(c_0,\ldots,c_{K-1})$ is obtained by dynamic programming over adjacent layers of the candidate graph. This layered optimization has a shortest-path interpretation in the tradition of graph-search methods.\cite{dijkstra1959} The original NEB Fast scoring function combines relative candidate energy and a quadratic mobile-atom continuity penalty:
+\begin{equation}
+J(P)=\sum_{k=1}^{K-2} w_E\,[E(c_k)-E(c_0)]
++\sum_{k=1}^{K-1}w_R\,d_{\mathcal M}(c_{k-1},c_k)^2,
+\label{eq:objective}
+\end{equation}
+where $d_{\mathcal M}$ is the mobile-subset root-mean-square displacement under the periodic minimum-image convention. The present source settings employ $w_E=1$ and $w_R=2$ in consistent energy--distance units. The optimization concerns the discrete set of sampled candidates and is \emph{not} an NEB projected-force minimization. In particular, the objective of Eq.~\ref{eq:objective} is not mathematically equivalent to minimizing the highest energy on the continuous path. A final maximum-adjacent-displacement guard independently checks the selected sequence.
+
+\subsection{Energy proxy, audits, and evaluation cost}
+The initial endpoint energy defines the common zero. The reported energy proxy is
+\begin{equation}
+\Epk =
+  \max_{\mathbf R\in\mathcal S(P)}
+  \left[E_\mathrm{MLIP}(\mathbf R)-E_\mathrm{MLIP}(\mathbf R_\mathrm A)\right],
+\label{eq:proxy}
+\end{equation}
+where $\mathcal S(P)$ contains the selected image configurations and a specified set of intermediate interpolated structures. This audited peak is a \emph{conditional path energy} within the chosen model and constraints, not a rigorously converged activation barrier or transition-state energy. An additional post-selection midpoint between each neighboring pair is included in the standard budget used below.
+
+For $K$ reference images, $Q$ additional sampled candidates, and $M$ post-selection checks, the nominal number of potential-energy evaluations is
+\begin{equation}
+\calls=K+Q+M.
+\label{eq:budget}
+\end{equation}
+With $K=9$, two additional candidates at each of the seven interior images ($Q=14$), and one midpoint for each of eight segments ($M=8$), $\calls=31$. The direct-interpolation control uses $K=9$, $Q=0$, and $M=8$, giving 17 calls. Larger examples use up to 59 planned calls and, when relevant, fewer actual calls because geometrically invalid candidates are rejected before evaluation. This fixed \emph{number} of evaluations should not be mistaken for system-size-independent wall time or memory: the latter depend on the model architecture and the total number of atoms.
+
+\subsection{Potential, computational settings, and implementation}
+The screening calculations use the MACE-MP pretrained medium model on CPUs with float32 inference, as provided through an ASE calculator.\cite{batatia2024,larsen2017} The original source can also interface with CHGNet,\cite{deng2023} illustrating that the discrete selection logic is independent of the particular potential-energy calculator. A user must nevertheless verify that the chosen potential reasonably represents the elements, bonding environments, and reaction channels under consideration; model-agnostic software does not imply model-independent accuracy.
+
+Every reported supercell benchmark uses the same electronic surrogate within its direct comparisons. Calculations were executed as independent PBS jobs on the LCCMat cluster. Per-run records provide the full input hashes, potential settings, pseudorandom seed, numbers of actual energy calls, peak resident memory, wall time, final path, and geometric validity checks. The code does not invoke density-functional theory in the low-cost benchmark series. Exact model and package details, command-line options, and machine-readable outputs are supplied in the separate reproduction archive and Supporting Information.
+
+\subsection{Three atomistic screening cases}
+The initial/final geometries and highlighted reactive-atom indices are illustrated in Figure~\ref{fig:structures}. We selected three distinct reaction-coordinate classes. \emph{(i) Li passage through graphene:} a Li atom moves from one side of a graphene sheet to the other; the C network is fixed during screening. Supercells containing 50, 200, 800, 1,800, and 3,200 C atoms illustrate the effect of enlarging the environment, with one Li atom retained. \emph{(ii) Li lateral motion on graphene:} Li moves between two adsorption hollows while the C coordinates remain fixed. The 51-, 801-, and 3,201-atom models use periodically enlarged versions of the same local carbon neighborhood. \emph{(iii) Dissociation of H$_2$ on Ag(111):} the two H atoms move from a molecular configuration above the slab toward separated, surface-associated configurations, with Ag frozen in the primary benchmark. Models contain 27, 108, 432, or 972 Ag atoms, plus two H atoms.
+
+The replicated large supercells are a deliberate \emph{algorithmic scaling} benchmark: the local reactive site is intentionally nearly unchanged while the number of spectator atoms grows. Therefore, agreement of the path proxy across sizes does not establish finite-size convergence for independently relaxed large structures. Only the mobile subsets---one Li atom or two H atoms in the present benchmarks---undergo stochastic displacements in the low-cost mode.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig1_workflow.pdf}
+\caption{\textbf{NEB Fast: an accessible few-evaluation screen.} The upper panels visualize the actual initial and final benchmark coordinates for (A) lateral Li motion on graphene, (B) Li passage through graphene, and (C) H$_2$ dissociation over Ag(111). Li, H, C, and Ag atoms are shown in orange, turquoise, dark gray, and silver, respectively. The lower sequence summarizes atom mapping, user selection of mobile indices, bounded candidate sampling, global graph-based path selection, and independent midpoint checks. Environmental relaxation is not required in the low-cost screening stage.}
+\label{fig:workflow}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{fig6_atomistic_mechanisms.pdf}
+\caption{\textbf{Atom-resolved benchmark cases and endpoint definition.} Start and final coordinates are drawn directly from the archived atom-mapped simulation inputs rather than schematic guesses. (A) A single Li atom migrates between adsorption regions over graphene; (B) Li crosses the pristine carbon sheet, an unfavorable rigid-substrate channel; and (C) molecular hydrogen approaches and dissociates over Ag(111). The highlighted spheres identify the mobile subset, with zero-based indices printed next to them. The gray carbon or silver host remains unchanged in the low-cost evaluation mode. Substrate regions shown are cropped around the reactive coordinates to improve readability.}
+\label{fig:structures}
+\end{figure}
+
+
+\section{Results and Discussion}
+\subsection{Energy profiles from a small, controlled number of configurations}
+Figure~\ref{fig:profiles} contrasts reference interpolation and selected paths for two distinct processes. For the 974-atom H$_2$/Ag(111) system, the nine-image linear control with eight midpoint checks has a path-conditioned peak of \SI{1.6450}{\electronvolt} using 17 model evaluations. With 14 additional sampled candidates and the same eight checks, the original stochastic global selector returns \SI{1.3059}{\electronvolt} for seed 17 in 31 evaluations. A separate 59-evaluation configuration yields \SI{1.3181}{\electronvolt}. These values demonstrate that a few alternatives can identify a lower-energy connected route than direct interpolation within a specified potential and geometric environment, without implying that larger stochastic budgets invariably improve the outcome.
+
+The corresponding Li lateral-diffusion control with 51 atoms produces a screened peak of \SI{0.5108}{\electronvolt} for seed 17 at both 17 and 31 evaluations. Thus, the original selector \emph{does not guarantee improvement over linear interpolation} for every reaction or seed. This negative result is important: the function of the method is to provide inexpensive, inspectable path proposals, not to force lower barriers irrespective of chemistry. The final energy peak is reported only after checking the selected nodes and the eight interval midpoints.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig2_profiles.pdf}
+\caption{Selected MACE-MP path-energy profiles, relative to the same initial endpoint in each panel. (A) Li lateral motion over graphene with 51 atoms; for seed 17, the 31-evaluation screen does not improve on the linear reference. (B) H$_2$ dissociation above frozen Ag(111) with 974 atoms; alternative candidates lower the sampled path maximum. Lines connect evaluated nodes for readability and must not be interpreted as fully optimized MEPs. Actual values and midpoint checks are included in the reproduction archive.}
+\label{fig:profiles}
+\end{figure}
+
+\subsection{Scaling to thousands of atoms with a controlled evaluation budget}
+Figure~\ref{fig:scaling} separates three different notions of cost: number of model evaluations, elapsed time, and peak resident memory. In the H$_2$/Ag(111) scaling sequence, 59 evaluations are used at 29, 110, 434, and 974 total atoms. The corresponding recorded wall times are approximately 26, 85, 357, and \SI{731}{\second}, and peak resident memory rises from approximately \SI{1.04}{GiB} to \SI{4.17}{GiB}. In the Li-permeation series, 53 actual evaluations are used at 51, 201, 801, and 1,801 total atoms. These tests explicitly establish that the \emph{chosen number of images and candidates} can remain fixed as spectator atoms are added, although the per-evaluation inference cost naturally grows.
+
+A larger Li/graphene input containing 3,201 atoms was screened with 42 actual energy calls, approximately \SI{1088}{\second} of wall time and \SI{11.38}{GiB} of peak memory. No special reaction-specific training, full-supercell relaxation, or conventional CI-NEB path optimization was required to execute this large-input screen. The size of the spectator environment is not a hidden quadratic or cubic factor in the \emph{number} of evaluations imposed by Eq.~\ref{eq:budget}; the total computational cost continues to reflect the scaling of the chosen MLIP.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig3_scaling.pdf}
+\caption{Algorithmic scaling at constant model-evaluation budgets for repeated, frozen environments. The Ag(111)/H$_2$ series uses 59 evaluations at each size; the Li-permeation series uses 53. (A) Actual evaluation counts. (B) Wall-clock times. (C) Peak process memory. Larger supercells were constructed by replication of the same reactive neighborhood, so the figure probes computational scaling and does not demonstrate independent chemical finite-size convergence.}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Reliability over random seeds}
+A useful screening algorithm should report sampling variability rather than selecting only its best random seed. We therefore tested 12 seeds for the 974-atom H$_2$/Ag(111) system under the same 31-evaluation protocol. The mean midpoint-audited peak is \SI{1.5398}{\electronvolt}, with sample standard deviation \SI{0.1129}{\electronvolt}, and the range is \SIrange{1.3059}{1.6450}{\electronvolt}. Eight of the 12 seeds yielded a lower peak than the 17-evaluation linear reference; four were equal to or effectively indistinguishable from it. Every completed path passed the implemented continuity and collision checks, but those checks cannot certify an MEP.
+
+This seed dependence is an expected limitation of sparse exploration of a complex energy landscape. For triage, one may use a common random seed across compared candidates, report multiple seeds for close cases, or choose a conservative threshold when screening differences are near the measured dispersion. A single inexpensive path result should not be mistaken for a statistically precise activation barrier. The 12 individual peak values and trajectories are supplied as machine-readable examples.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.92\linewidth]{fig4_seed_robustness.pdf}
+\caption{Seed-to-seed variability for the original 31-evaluation H$_2$/Ag(111) screen (974 atoms). The dashed line is the linear interpolation control (17 evaluations), and the dash-dotted line is the mean across 12 seeds. The improvement rate is 8/12, not 12/12; this uncertainty is part of the screening performance.}
+\label{fig:seeds}
+\end{figure}
+
+\subsection{Chemically interpretable path classes and a useful negative result}
+The geometry of the reaction coordinates is as important as the sampled peak. In the H$_2$ dissociation case, the H--H separation increases from approximately \SI{0.749}{\angstrom} to \SI{2.032}{\angstrom}, while the closest H--Ag contact decreases from approximately \SI{3.133}{\angstrom} to \SI{1.771}{\angstrom}. The procedure thus describes the intended molecular separation and approach to the Ag surface, while leaving the Ag atoms fixed. In Li lateral motion, the selected coordinate links adsorption regions above the carbon layer. Representative geometric traces are shown in Figure~\ref{fig:chemistry}; full indices and structures are provided with the examples.
+
+Li passage through the rigid graphene sheet provides a contrasting, intentionally unfavorable pathway. With 1,801 atoms, linear screening (17 evaluations) and stochastic selection with 28 actual evaluations both gave a midpoint-audited conditional peak of approximately \SI{12.082}{\electronvolt}. The 3,201-atom example gave approximately \SI{12.084}{\electronvolt} with 42 evaluations. The point of this result is not to propose such a large value as a relaxed physical permeation barrier; rather, the frozen-sheet geometry screens this particular prescribed passage as strongly unfavorable in the chosen potential model. A mechanism involving lattice reconstruction, defects, or substantial carbon motion would require a different endpoint/path description or subsequent refinement.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig5_reaction_geometry.pdf}
+\caption{Reaction-coordinate checks for representative selected pathways. (A) H--H separation and nearest H--Ag distance during molecular dissociation above a frozen Ag(111) slab. (B) Li height above graphene and nearest Li--C contact along an adsorption-site migration path. These geometric observables describe the reaction represented by the input endpoints, not an independently located transition state.}
+\label{fig:chemistry}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Representative immutable outputs from the original low-budget screening series. $N$ is the total number of atoms, including the reactive species. All energies are MACE-MP midpoint-audited conditional path maxima; they are not converged saddle-point energies.}
+\label{tab:results}
+\small
+\begin{tabular}{@{}p{0.29\linewidth}rrrr@{}}
+\toprule
+Process & $N$ & Model calls & Peak (eV) & Wall time (s)\\
+\midrule
+H$_2$ dissociation/Ag(111) & 29 & 59 & 1.3183 & 26.2\\
+H$_2$ dissociation/Ag(111) & 434 & 59 & 1.3181 & 356.6\\
+H$_2$ dissociation/Ag(111) & 974 & 17 & 1.6450 & 137.3\\
+H$_2$ dissociation/Ag(111) & 974 & 31 & 1.3059 & 248.0\\
+Li lateral migration/graphene & 51 & 17 & 0.5108 & 10.2\\
+Li lateral migration/graphene & 801 & 17 & 0.5107 & 117.6\\
+Li lateral migration/graphene & 3,201 & 17 & 0.5117 & 526.2\\
+Li permeation/graphene & 1,801 & 28 & 12.0820 & 402.9\\
+Li permeation/graphene & 3,201 & 42 & 12.0840 & 1087.6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{User-facing setup and optional radius-based refinement}
+For practical screening, simplicity of input is a first-order method requirement. The original Python interface uses two structure files, two dictionaries of mapped reactive indices and per-atom maximum displacements, the number of progress images, the number of candidates per image, and a random seed. The accompanying \texttt{visualizar\_indices.py} script makes the indexing explicit: it annotates nearby atoms in the initial and final structures and exports a searchable HTML report, image files, and a complete zero-based/one-based index table. The compact, command-line version accepts the same mapped endpoints and a list of reactive indices, together with the MLIP choice, image count, candidate count, displacement amplitude, random seed, and maximum allowed adjacent displacement. No atom-listing or manual reindexing step is needed after the initial mapping is fixed.
+
+An optional local-region optimization radius $R_{\mathrm{opt}}$ is implemented in the original extended code. Depending on \texttt{OPT\_MODE}, this can relax (i) the neighboring atoms only, (ii) the mobile atoms and their neighbors, or (iii) the mobile atoms and neighbors with a mobile-center-of-mass restraint. The center of the neighborhood follows the mobile atoms in each image. Crucially, enabling this step invokes iterative potential-force evaluations beyond Eq.~\ref{eq:budget}; it is therefore \emph{not active in the fixed-budget scaling experiments}. This distinction avoids a misleading comparison between a 31-evaluation screening stage and a fully relaxed band.
+
+For a new reaction, the reader may either select a provided example or run the packaged custom-input launcher with \texttt{--initial}, \texttt{--final}, and \texttt{--mobile} arguments; validation of atom mapping and planned model-call count requires no potential inference. The SI provides a ready-to-edit example for each reaction family, shows how to obtain atom indices, documents image and displacement controls, and explains both the basic fixed-environment protocol and the optional radius-based workflow. An offline reproduction archive includes the source, inputs, original run configurations, selected trajectories, energy profiles, numerical outputs, audit tools, and figure-generation scripts. The intention is to let a researcher or software assistant inspect, reproduce, and modify a case without reverse-engineering hidden parameters.
+
+\subsection{Quantitative interpretation and comparison to NEB-based refinements}
+Several qualifications define the intended use of \NEBF. First, the selected energy peak depends on the user-defined endpoints, the frozen environment, the potential, and the finite set of candidates. It is best regarded as a \emph{surrogate score for triage}, especially when reactions are compared under the same structural constraints and interatomic model. Second, a low-budget graph selector cannot guarantee that the continuous inter-image energy remains below every sampled node. Midpoint checks decrease, but do not eliminate, this risk. Third, endpoint structures and mobile-atom indices must reflect a chemically meaningful channel; purely linear interpolation can be inadequate for passage through dense porous environments.
+
+As a separate validation experiment, a small 51-atom Li/graphene model was optimized with a MACE-based climbing-image NEB while keeping the same 50 carbon atoms fixed. Starting from linear and alternative screened bands yielded converged path maxima of approximately \SI{0.1255}{\electronvolt} and \SI{0.1257}{\electronvolt}, respectively, requiring 909 and 882 total model energy/force calculations in those runs. This confirms the importance of distinguishing the conditional screening proxy from a converged pathway barrier even when the same model and frozen structure are used. The comparison cannot be turned into a statement of DFT accuracy, and a force/energy evaluation in a NEB run is not necessarily identical in elapsed cost to a screening energy evaluation. This expensive validation is outside the main algorithm and is documented separately in the reproduction material, not proposed as mandatory high-throughput work.
+
+The benchmark suite also has a carefully delimited notion of large systems. Most large inputs are replicated frozen slabs containing a single reactive Li atom or an H$_2$ pair; they demonstrate the ability to handle thousands of spectator atoms under a fixed count of potential evaluations. They do not yet demonstrate automatic screening of hundreds of simultaneously reactive atoms, strongly reconstructed substrates, or general reactive chemistry with arbitrary bond changes. Such problems remain subjects for future applications. Similarly, the potential must be validated for the relevant composition, charge state, and coordination range; a general-purpose MLIP cannot correct a chemically inappropriate endpoint or an intrinsically deficient training domain.\cite{unke2021,deringer2019}
+
+Within these limits, a useful niche is clear. \NEBF\ occupies the stage \emph{before} converged NEB/TS refinement. It requires no reaction-specific re-training, preserves explicit cost accounting, and returns geometry-aware candidate trajectories and portable numerical records. Subsequent IDPP initialization,\cite{smidstrup2014} surrogate-accelerated NEB,\cite{koistinen2017,garrido2019} or automated reaction-path refinement,\cite{nebs2026,repro2026} can operate on a selected subset when a more rigorous barrier is required. This complementarity is the intended scientific contribution; the present examples do not justify claiming universal optimality or priority over existing path-optimization methods.
+
+\section{Conclusions}
+We introduced \NEBF, a low-evaluation, NEB-inspired path-screening framework designed around a simple user interface, bounded atomistic candidate generation, descriptor-based clustering, dynamic-programming path selection, and inexpensive geometric and energy checks. The method aims to identify plausible, comparatively favorable reaction channels for triage rather than to replace climbing-image NEB as a saddle-point optimizer.
+
+Across Li migration and permeation on graphene and H$_2$ dissociation on Ag(111), the source workflow produced continuous, inspectable paths for replicated environments containing up to 3,201 atoms using only tens of pretrained-model energy evaluations. A 974-atom H$_2$/Ag(111) example illustrates a lower selected path maximum with 31 calls than with 17-call interpolation; a 12-seed study explicitly exposes the corresponding sampling uncertainty. Conversely, Li migration and permeation examples demonstrate that a stochastic path selector need not improve every initial interpolation and that substrate constraints can dominate the energy score.
+
+The main advantage is not a claim of exact barriers but a \emph{transparent, fixed-cost first pass} that helps decide which mechanisms merit expensive local relaxation, surrogate fitting, or CI-NEB refinement. The code's editable atom indices and optional local-radius controls, together with the complete reproduction package, make this first pass accessible to researchers who need to examine many large atomistic systems under a controlled computational budget.
+
+\section*{Data and Code Availability}
+All numerical data, atomistic input structures, screened trajectories, source files, random seeds, job scripts, and executable figure-generation instructions supporting this manuscript are collected in the accompanying archive \texttt{reproduces.zip}. The archive is prepared for repository deposition; \textbf{a persistent public DOI or URL must be added before submission} to satisfy the JCTC data availability requirements. No public repository or external data record is claimed to exist at this draft stage.
+
+\section*{Associated Content}
+The Supporting Information includes input/index selection, optional local-radius settings, complete example commands and configurations, supplementary geometry and cost tables, seed-by-seed results, numerical audit definitions, reproduction instructions, and a machine-readable inventory of files. The Supporting Information PDF is provided separately as \texttt{Supporting\_Information.pdf} and its source as \texttt{Supporting\_Information.tex}.
+
+\section*{Author Information}
+\textbf{Corresponding author:} To be completed with the authors' verified names, ORCID IDs, affiliations, and email address prior to submission.
+
+\section*{Notes}
+The authors should verify the ACS journal-specific publication and data-sharing policies, potential model license, reference details, and all generated graphics before final submission. This is an editable manuscript draft, not a representation of an accepted or submitted article.
+
+\section*{Acknowledgments}
+To be completed with verified funding, allocation, laboratory, and computational-resource acknowledgments. No grant numbers or institutional endorsements are assumed.
+
+\bibliography{references}
+\end{document}

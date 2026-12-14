@@ -221,3 +221,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# NEB Fast generated results, local models and offline plot outputs
+.venv/
+generated-figures/
+neb-fast-output/
+/results/
+/runs/
+/runs_new/
+*.model
+*.ckpt
+*.pth
+*.pt
+*.onnx
+*.safetensors
+.pytest_cache/

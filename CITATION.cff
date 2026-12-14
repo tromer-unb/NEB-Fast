@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: >-
+  If you use NEB Fast, please cite the software repository. A journal article
+  citation will be added after the manuscript is published.
+type: software
+title: "NEB Fast: Low-Cost Reaction-Path Screening for Large Atomistic Systems"
+authors:
+  - name: "NEB Fast contributors"
+version: 0.1.0
+license: MIT
+repository-code: https://github.com/tromer-unb/NEB-Fast
+keywords:
+  - nudged elastic band
+  - reaction path screening
+  - machine-learning interatomic potentials
+  - large atomistic systems

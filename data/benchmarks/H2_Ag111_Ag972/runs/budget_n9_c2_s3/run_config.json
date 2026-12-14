@@ -1,0 +1,32 @@
+{
+  "initial": "/home/tromer/NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/H2_Ag111_Ag972/input/initial.xyz",
+  "final": "/home/tromer/NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/H2_Ag111_Ag972/input/final.xyz",
+  "initial_sha256": "c9697a89d9470a638e23abd33e319e78ef636f2d18fbcc54a4ee5e408c8af740",
+  "final_sha256": "48acdcbdb06b700d6875158896239724b6f8d273be01a5b2a8481c163a4c3a92",
+  "source_selector": "/home/tromer/NEB/cases/H/stochastic_source.py",
+  "source_sha256": "c09db6b04d2b57055fa220363f6be6cd1443b4d88269dc87bc607ba384c906e8",
+  "lightweight_core": "/home/tromer/NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/selection_core_extracted.py",
+  "lightweight_core_sha256": "41789ca111b6b78aec661c344f77f8b5bad086728f0dd402ed4a7bb10680d651",
+  "original_clustering": "k-medoids: medoid and lowest energy per cluster",
+  "original_dp": "per lambda relative energy + 2 eV/A^2 * mobile RMSD^2",
+  "variant": "lock_progress + explicit jump/midpoint audit + ASE vectorized descriptor/collisions",
+  "n_atoms": 974,
+  "n_mobile": 2,
+  "mobile_indices": [
+    0,
+    1
+  ],
+  "images": 9,
+  "random_candidates_per_inner_image": 2,
+  "n_outer": 1,
+  "random_seed": 3,
+  "noise_A": 0.18,
+  "progress_constrained": true,
+  "max_jump_threshold_A": 0.8,
+  "energy_midpoints_per_segment": 1,
+  "planned_energy_calls": 31,
+  "model": "MACE_MP",
+  "linear_max_jump_A": 0.2575924654469785,
+  "descriptor_max_abs_diff_from_original": null,
+  "warning": "fixed atomic environment; proxy along prescribed path, NOT an optimized minimum-energy-path or a validated transition state"
+}

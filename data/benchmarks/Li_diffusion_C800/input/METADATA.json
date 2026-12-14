@@ -1,0 +1,22 @@
+{
+  "case": "Li_diffusion_C800",
+  "process": "Li_adatom_lateral_diffusion_hollow_to_hollow",
+  "n_atoms": 801,
+  "n_mobile": 1,
+  "mobile_indices": [
+    0
+  ],
+  "source_directory": "/home/tromer/NEB/benchmarks/adsorbate_graphene_20261114/runs/Li_mace_mp_r5p0_n17",
+  "source_initial_sha256": "e9cb620465eb66c356626f89b0ef977f80897026ddb67f031cde06d31fdc5221",
+  "source_final_sha256": "71720d4d725f3a6c887d562d478d6fb8f22aeb2a049a86616a4a7eb3198bd3ba",
+  "replication": [
+    4,
+    4,
+    1
+  ],
+  "Li_displacement_lateral_A": 2.45987033283984,
+  "shared_carbon_framework": "Mean of relaxed C50 endpoint carbon positions then repeated, held fixed",
+  "endpoint_limitations": "Li positions from individually relaxed endpoints were retained, but carbon positions were averaged; these modified endpoints have NOT been independently relaxed.",
+  "optional_original_small_ci_neb_mace_barrier_eV": 0.1036376953125,
+  "ci_comparison_limitations": "Original C50 CI-NEB had relaxed/mobile carbon. This run fixes the averaged C geometry and is not directly comparable as an activation barrier."
+}

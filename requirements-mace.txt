@@ -1,0 +1,3 @@
+# Opt-in MACE-MP calculator dependencies for ACTUAL model-energy screening
+# First MACE use may download upstream model weights; no weights are stored here.
+-e .[mace]

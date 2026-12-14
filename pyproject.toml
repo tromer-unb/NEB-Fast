@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nebfast-screening"
+version = "0.1.0"
+description = "Low-evaluation, NEB-inspired reaction-path screening in large atomistic systems"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+authors = [{name = "NEB Fast contributors"}]
+keywords = [
+    "reaction paths", "NEB", "atomistic simulation", "machine learning interatomic potentials",
+    "materials science", "high-throughput screening",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = ["numpy>=1.26", "ase>=3.23"]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.8"]
+mace = [
+    "matplotlib>=3.8",
+    "pandas>=2.0",
+    "pymatgen>=2024.1",
+    "mace-torch>=0.3",
+]
+chgnet = [
+    "matplotlib>=3.8",
+    "pandas>=2.0",
+    "pymatgen>=2024.1",
+    "chgnet>=0.3",
+]
+dev = ["matplotlib>=3.8", "build>=1", "pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/tromer-unb/NEB-Fast"
+Repository = "https://github.com/tromer-unb/NEB-Fast"
+Documentation = "https://github.com/tromer-unb/NEB-Fast/tree/main/docs"
+Issues = "https://github.com/tromer-unb/NEB-Fast/issues"
+
+[project.scripts]
+neb-fast = "neb_fast.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["neb_fast*"]
+
+[tool.setuptools.package-data]
+neb_fast = ["demo_data/*/*.xyz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

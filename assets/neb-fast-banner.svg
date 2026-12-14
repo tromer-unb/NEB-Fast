@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 440" width="1440" height="440" role="img" aria-label="NEB Fast scientific software logo">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#091528"/><stop offset=".53" stop-color="#112D46"/><stop offset="1" stop-color="#061A2A"/></linearGradient>
+  <linearGradient id="curve" x1="0" y1=".2" x2="1" y2=".8"><stop offset="0" stop-color="#12C9B7"/><stop offset=".57" stop-color="#FFB04B"/><stop offset="1" stop-color="#04A7D9"/></linearGradient>
+  <radialGradient id="li" cx=".28" cy=".18" r=".9"><stop offset="0" stop-color="#FFF8C9"/><stop offset=".38" stop-color="#FBD37E"/><stop offset=".8" stop-color="#E97E28"/><stop offset="1" stop-color="#9E4127"/></radialGradient>
+  <radialGradient id="atom" cx=".3" cy=".2"><stop offset="0" stop-color="#E9FBFA"/><stop offset=".38" stop-color="#5CD7D2"/><stop offset="1" stop-color="#008E9F"/></radialGradient>
+  <radialGradient id="halo"><stop offset="0" stop-color="#1BB2D0" stop-opacity=".36"/><stop offset="1" stop-color="#1BB2D0" stop-opacity="0"/></radialGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="glow"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<rect x="0" y="0" width="1440" height="440" rx="24" fill="url(#bg)"/>
+<circle cx="258" cy="230" r="265" fill="url(#halo)"/>
+<circle cx="1420" cy="0" r="380" fill="url(#halo)" opacity=".36"/>
+<path d="M0 382 Q205 326 345 392 T700 368" stroke="#54E3E1" stroke-opacity=".12" stroke-width="2" fill="none"/>
+<g stroke="#87C5D2" stroke-width="2.5" stroke-linecap="round" opacity="0.34">
+<path d="M32.0 280.0 L86.0 280.0"/>
+<path d="M32.0 280.0 L59.0 309.0"/>
+<path d="M86.0 280.0 L140.0 280.0"/>
+<path d="M86.0 280.0 L113.0 309.0"/>
+<path d="M140.0 280.0 L194.0 280.0"/>
+<path d="M140.0 280.0 L167.0 309.0"/>
+<path d="M194.0 280.0 L248.0 280.0"/>
+<path d="M194.0 280.0 L221.0 309.0"/>
+<path d="M248.0 280.0 L302.0 280.0"/>
+<path d="M248.0 280.0 L275.0 309.0"/>
+<path d="M302.0 280.0 L329.0 309.0"/>
+<path d="M59.0 309.0 L113.0 309.0"/>
+<path d="M59.0 309.0 L32.0 338.0"/>
+<path d="M113.0 309.0 L167.0 309.0"/>
+<path d="M113.0 309.0 L86.0 338.0"/>
+<path d="M167.0 309.0 L221.0 309.0"/>
+<path d="M167.0 309.0 L140.0 338.0"/>
+<path d="M221.0 309.0 L275.0 309.0"/>
+<path d="M221.0 309.0 L194.0 338.0"/>
+<path d="M275.0 309.0 L329.0 309.0"/>
+<path d="M275.0 309.0 L248.0 338.0"/>
+<path d="M329.0 309.0 L302.0 338.0"/>
+<path d="M32.0 338.0 L86.0 338.0"/>
+<path d="M32.0 338.0 L59.0 367.0"/>
+<path d="M86.0 338.0 L140.0 338.0"/>
+<path d="M86.0 338.0 L113.0 367.0"/>
+<path d="M140.0 338.0 L194.0 338.0"/>
+<path d="M140.0 338.0 L167.0 367.0"/>
+<path d="M194.0 338.0 L248.0 338.0"/>
+<path d="M194.0 338.0 L221.0 367.0"/>
+<path d="M248.0 338.0 L302.0 338.0"/>
+<path d="M248.0 338.0 L275.0 367.0"/>
+<path d="M302.0 338.0 L329.0 367.0"/>
+<path d="M59.0 367.0 L113.0 367.0"/>
+<path d="M113.0 367.0 L167.0 367.0"/>
+<path d="M167.0 367.0 L221.0 367.0"/>
+<path d="M221.0 367.0 L275.0 367.0"/>
+<path d="M275.0 367.0 L329.0 367.0"/>
+</g><g opacity="0.61">
+<circle cx="32.0" cy="280.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="86.0" cy="280.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="140.0" cy="280.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="194.0" cy="280.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="248.0" cy="280.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="302.0" cy="280.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="59.0" cy="309.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="113.0" cy="309.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="167.0" cy="309.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="221.0" cy="309.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="275.0" cy="309.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="329.0" cy="309.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="32.0" cy="338.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="86.0" cy="338.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="140.0" cy="338.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="194.0" cy="338.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="248.0" cy="338.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="302.0" cy="338.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="59.0" cy="367.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="113.0" cy="367.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="167.0" cy="367.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="221.0" cy="367.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="275.0" cy="367.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+<circle cx="329.0" cy="367.0" r="5.6" fill="#2F829D" stroke="#C4F9FC" stroke-width="1.4"/>
+</g><g stroke-width="2" fill="none">
+<path d="M54 287 C119 283 134 131 205 124 C278 119 285 240 376 219" stroke="#14CBBE" opacity=".16" stroke-width="15" filter="url(#glow)"/>
+<path d="M54 287 C119 283 134 131 205 124 C278 119 285 240 376 219" stroke="url(#curve)" stroke-width="7" stroke-linecap="round"/>
+<path d="M48 320 L394 320" stroke="#AED9E3" opacity=".25" stroke-dasharray="8 11"/>
+<path d="M67 290 L67 315 M375 218 L375 315" stroke="#D7F2F3" opacity=".55" stroke-dasharray="3 6"/>
+</g><circle cx="63" cy="283" r="30.800000000000004" fill="#F4AE5C" opacity=".16" filter="url(#blur)"/>
+<circle cx="63" cy="283" r="14" fill="url(#atom)" stroke="#E3FCFD" stroke-opacity=".43" stroke-width="2"/>
+<circle cx="58.66" cy="277.68" r="3.36" fill="white" opacity=".55"/><circle cx="207" cy="124" r="48.400000000000006" fill="#F4AE5C" opacity=".16" filter="url(#blur)"/>
+<circle cx="207" cy="124" r="22" fill="url(#li)" stroke="#E3FCFD" stroke-opacity=".43" stroke-width="2"/>
+<circle cx="200.18" cy="115.64" r="5.279999999999999" fill="white" opacity=".55"/><circle cx="374" cy="219" r="28.6" fill="#F4AE5C" opacity=".16" filter="url(#blur)"/>
+<circle cx="374" cy="219" r="13" fill="url(#atom)" stroke="#E3FCFD" stroke-opacity=".43" stroke-width="2"/>
+<circle cx="369.97" cy="214.06" r="3.12" fill="white" opacity=".55"/><g fill="none" stroke="#80D3DF" opacity=".35" stroke-width="1.6">
+<circle cx="207" cy="124" r="48" stroke-dasharray="6 9"/>
+<circle cx="207" cy="124" r="67" stroke-dasharray="2 14"/>
+</g>
+<path d="M446 46 L446 399" stroke="#4E9EA9" stroke-opacity=".3" stroke-width="2"/>
+<text x="500" y="186" fill="#F9FEFF" font-family="DejaVu Sans, Arial, sans-serif" font-weight="900" font-size="107" letter-spacing="-5">NEB<tspan fill="#FFAF43" dx="20">Fast</tspan></text>
+<rect x="506" y="210" width="610" height="5" rx="2.5" fill="url(#curve)" opacity=".92"/>
+<text x="505" y="267" fill="#BCE0E7" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="2.0">SPARSE REACTION-PATH SCREENING</text>
+<text x="505" y="307" fill="#9ABFCC" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="600">Large atomistic systems. Small evaluation budgets.</text>
+<g transform="translate(1237,335)">
+<rect x="0" y="0" rx="22" width="157" height="44" fill="#0F778A" opacity=".85" stroke="#52D7CF" stroke-opacity=".4"/>
+<text x="79" y="29" font-size="14" text-anchor="middle" fill="white" font-weight="800" font-family="DejaVu Sans, Arial, sans-serif">NEB-inspired</text>
+</g>
+</svg>

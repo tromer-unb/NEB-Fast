@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest a small, well-defined interface or scientific feature
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Scientific or user need
+      description: Explain the workflow and the benefit for inexpensive screening.
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Proposed change
+      description: Describe inputs, outputs, and impact on model-evaluation count.
+    validations:
+      required: true
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: Scope guardrails
+      options:
+        - label: Does not silently make conventional CI-NEB mandatory
+        - label: Preserves reproducibility and reports additional potential evaluations
