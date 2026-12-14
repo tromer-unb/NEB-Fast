@@ -1,0 +1,2 @@
+# Optional CHGNet calculator backend; no model downloads in GitHub CI
+-e .[chgnet]

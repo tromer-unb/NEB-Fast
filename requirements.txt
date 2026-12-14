@@ -1,0 +1,2 @@
+# Lightweight user installation: validation + atom-index visualization; no MLIP weights
+-e .[viz]
