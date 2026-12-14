@@ -1,0 +1,296 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.35cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,tabularx}
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{needspace}
+\usepackage{titlesec}
+\graphicspath{{figures/}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\definecolor{SInk}{HTML}{152C3C}
+\definecolor{SBlue}{HTML}{0A5E97}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,
+        backgroundcolor=\color{black!3},columns=fullflexible,breakatwhitespace=false,breakindent=0pt,showstringspaces=false,
+        upquote=true}
+
+\titleformat{\section}{\Large\bfseries\color{SBlue}}{}{0pt}{}
+\titleformat{\subsection}{\large\bfseries\color{SInk}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{2.4ex}{1ex}
+\titlespacing*{\subsection}{0pt}{1.8ex}{.7ex}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\bfseries NEB Fast | Supporting Information}
+\fancyhead[R]{\small\bfseries JCTC Draft}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+\title{\vspace{-1cm}\textbf{Supporting Information}\\[3mm]
+\large NEB Fast: A Low-Cost, Generalizable NEB-Inspired Method for Reaction-Path Screening in Large Atomistic Systems}
+\author{Author list to be completed}
+\date{Draft prepared December 2026}
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{S1. What is reproduced, and what is not claimed}
+The \texttt{reproduces.zip} archive is an independent, machine-readable collection of the atomic structures, settings, scripts, run outputs and numerical records underlying the manuscript. Its primary purpose is to permit \emph{screening} calculations with few potential-energy evaluations to be reproduced or adapted to a new mapped reaction. It does not claim to provide the original MACE weights or a self-contained density-functional implementation. The pretrained potential must be obtained under the conditions of its original distribution.
+
+The two different computation modes should not be confused:
+\begin{enumerate}
+\item \textbf{Main low-cost screening.} The selected mobile atoms move; the remaining environment is frozen. A user supplies mapped endpoints, mobile indices, seed, displacement bound, and image count. With nine images, 14 stochastic candidates and eight midpoints, the planned cost is 31 potential-energy calls.
+\item \textbf{Optional neighborhood refinement.} The original extended source has a radius-based local optimizer that can relax atoms near the selected mobile group. It uses additional force calculations and therefore has no fixed 31-call cost. This feature is included in the user documentation, but was \emph{not} used to generate the large-system screening energies in the main paper.
+\end{enumerate}
+Neither mode establishes an MEP or a first-order saddle point without separate validation.
+
+\section{S2. Extremely simple atom-index preparation and input}
+The original project contains \texttt{visualizar\_indices.py}, a Python script that accepts initial/final CIF structures and displays the index numbers in two orthogonal projections. It saves \texttt{initial\_indices.png}, \texttt{final\_indices.png}, a complete CSV table, and an interactive searchable HTML file. All indices interpreted by Python are \emph{zero-based}; the exported CSV also contains one-based indices for inspection.
+
+For portability, the reproduction package additionally provides \texttt{tools/show\_atom\_indices.py}, which reads both CIF and extended XYZ through ASE. Its use does not load MACE or evaluate any energy:
+\Needspace{13\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash]
+python tools/show_atom_indices.py \
+  --initial NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/Li_diffusion_C50/input/initial.xyz \
+  --final   NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/Li_diffusion_C50/input/final.xyz \
+  --mobile 0 --radius 3.5 --out indices_Li
+\end{lstlisting}
+\end{minipage}
+
+The output supplies an HTML report, initial/final PNG projections, and a table listing every index, element, atomic coordinate and displacement. The \texttt{--radius} argument here affects \emph{index visualization only}. It is not a request for atomic relaxation. For H$_2$/Ag(111), use \texttt{--mobile 0 1}. The original CO$_2$ example used \texttt{--mobile 152 441 442}; that longer, non-linear transport example is not presented as a validated screening result in this manuscript.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.92\linewidth]{figS1_atom_indices.pdf}
+\caption{\textbf{A user-friendly NEB Fast input at a glance.} (A) An actual Li/graphene endpoint structure with the reactive atom highlighted (Python index 0); (B) the minimal, editable input parameters; and (C) a safe sequence from index inspection to input validation, screening, and output inspection. Input validation performs no MLIP inference. The local-neighborhood relaxation radius is separate and optional, with additional force-call cost.}
+\label{figs:indices}
+\end{figure}
+
+\subsection{S2.1 Compact screening command}
+With the standalone portable source supplied in the archive, an initial Li diffusion screen can be reproduced from two mapped input files. In a workstation environment, the user may explicitly enable local execution by setting \texttt{NEB\_FAST\_ALLOW\_LOCAL=1}; for HPC execution, use the PBS example. Run the following command from the archive root:
+\Needspace{18\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash]
+NEB_FAST_ALLOW_LOCAL=1 python \
+  NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/triar_caminho_generalizavel.py \
+  --initial NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/Li_diffusion_C50/input/initial.xyz \
+  --final NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/Li_diffusion_C50/input/final.xyz \
+  --mobile 0 --out my_Li_diffusion_run \
+  --potential MACE_MP --images 9 --candidates 2 \
+  --noise-A 0.18 --seed 17 --lock-progress \
+  --max-adjacent-rmsd-A 0.8 --midpoints 1 \
+  --max-energy-calls 31
+\end{lstlisting}
+\end{minipage}
+
+If geometry rejects a candidate before a model call, the actual number of potential evaluations will be smaller than the nominal 31. The output directory contains \texttt{results\_summary.json}, \texttt{run\_config.json}, \texttt{selected\_path.xyz}, \texttt{selected\_profile.csv}, and \texttt{midpoint\_profile.csv}. The flag \texttt{--validate-only} checks the inputs and budget without loading the MLIP.
+
+\subsection{S2.2 Original Python configuration, including radius}
+The longer source workflow supports individually assigned stochastic displacements at different atom indices. A minimal example is:
+\Needspace{23\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python]
+INITIAL_CIF = "initial.cif"
+FINAL_CIF = "final.cif"
+IND_INI = {0: 0.10}
+IND_FIN = {0: 0.10}
+N_LAMBDA = 9
+N_RANDOM_PER_LAMBDA = 2
+RANDOM_SEED = 123
+
+# Optional local refinement: NOT part of 31-call screening.
+OPT_NEIG = False     # Keep False for a strictly cheap screen.
+RADIUS_OPT = 3.5     # Angstrom when OPT_NEIG is enabled.
+OPT_MODE = "mobile_com_fixed_and_neighbors"
+OPT_FMAX = 0.05
+OPT_STEPS = 200
+\end{lstlisting}
+\end{minipage}
+
+The three documented local-refinement choices are \texttt{neighbors\_only}, \texttt{mobile\_and\_neighbors}, and \texttt{mobile\_com\_fixed\_and\_neighbors}. The last preserves the mobile-group center of mass during local optimization. Any true relaxation consumes additional force evaluations and should be priced separately from the low-budget selector. The example above is \emph{illustrative}: the original configuration contains additional model, output, convergence, and thermochemical controls.
+
+
+\section{S2.3. Illustrated five-step tutorial for a new user}
+The complete code and data live in \texttt{reproduces.zip}. Begin with a small archived example (51-atom Li/graphene) before editing a new material. A safe workflow is:
+
+\begin{enumerate}
+\item \textbf{Inspect the atoms before selecting indices.} Extract the archive, install ASE and Matplotlib, and generate the atom map. Open the resulting \texttt{compare\_indices.html} in a browser. Highlighted atom 0 is Li; the index shown is the same zero-based index used in the screening command.
+\item \textbf{Validate without using a potential.} The example runner checks atom ordering and the evaluation budget without loading MACE. For a new system, substitute custom mapped endpoints in \texttt{examples/run\_custom.py}; the default remains input validation only.
+\item \textbf{Set a small and explicit budget.} With \texttt{--images 9}, \texttt{--candidates 2}, and \texttt{--midpoints 1}, the planned total is 31 single-configuration model-energy evaluations. A zero-candidate control plans 17.
+\item \textbf{Run only when needed.} Explicit \texttt{--run} enables MLIP inference. On a workstation also pass \texttt{--allow-local}; on a cluster use a scheduler allocation. The output directory holds the selected path XYZ, per-image/midpoint energy CSVs, the run configuration and a machine-readable summary.
+\item \textbf{Check physical meaning.} Confirm the selected atom indices, energy peak, actual number of model calls, path continuity and molecular geometry. Refine only the promising examples when higher-fidelity transition-state information is required.
+\end{enumerate}
+\Needspace{13\baselineskip}
+\noindent\textbf{Safe first commands (no model calls):}
+\Needspace{16\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash]
+python tools/show_atom_indices.py \
+  --initial NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/Li_diffusion_C50/input/initial.xyz \
+  --final NEB/benchmarks/GENERALIZACAO_ESCALA_20261213/Li_diffusion_C50/input/final.xyz \
+  --mobile 0 --out view_Li
+python examples/run_case.py --case li_diffusion_51
+python examples/run_custom.py \
+  --initial initial.xyz --final final.xyz --mobile 0
+\end{lstlisting}
+\end{minipage}
+
+
+\textbf{For a different reaction:} the endpoints must contain the same atoms in the same order, with consistent periodic cells. The mobile set may contain more than one atom, for example \texttt{--mobile 0 1} for H$_2$ on Ag(111). \texttt{--radius 3.5} in the index viewer controls the local atoms \emph{displayed}; it does not relax them. Radius-based substrate relaxation is provided only in the optional extended-source workflow and is not part of the reported 31 calls.
+
+\noindent\textbf{How to read the saved result.} \texttt{results\_summary.json} reports \texttt{model\_energy\_calls}, the midpoint-checked conditional path peak in eV and geometry-validity flags. \texttt{selected\_path.xyz} can be animated or inspected with ASE/VESTA. The \texttt{AI\_HANDOFF.md} explains the file tree and scientific limits to a downstream assistant.
+
+\section{S3. Benchmark systems and atom mappings}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{\textbf{Reproducible screening examples.} The host remains fixed in the inexpensive stage; the mobile subset is given using zero-based indices.}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.29\linewidth}
+>{\raggedright\arraybackslash}p{.27\linewidth}
+>{\centering\arraybackslash}p{.13\linewidth}
+>{\raggedright\arraybackslash}X@{}}
+\toprule
+Reaction & Folder pattern & Mobile IDs & Total atoms \\
+\midrule
+Li through graphene & \texttt{Li\_graphene\_C*} & 0 & 51, 201, 801, 1,801, 3,201\\
+Li lateral diffusion & \texttt{Li\_diffusion\_C*} & 0 & 51, 801, 3,201\\
+H$_2$ dissociation on Ag(111) & \texttt{H2\_Ag111\_Ag*} & 0, 1 & 29, 110, 434, 974\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Every input in the large-scale screening suite maintains the same atom ordering between endpoints. The large cells extend smaller local host environments by periodic replication. Consequently, the apparent stability of conditional peaks with increasing host size does not constitute independent convergence of physical activation barriers.
+
+\section{S4. Energy-budget bookkeeping and validity definitions}
+At each of $K$ images, the method starts from an interpolated mobile coordinate set, evaluates $Q$ additional candidate geometries in total, and checks $M$ midpoint structures. The model-call budget is
+\begin{equation}
+N_\mathrm{eval}=K+Q+M.
+\end{equation}
+For the 9-image, 2-candidates-per-inner-layer experiment, $(K,Q,M)=(9,14,8)$ and $N_\mathrm{eval}=31$. The linear control uses $(9,0,8)$ and 17 calls. Other benchmark settings contain up to 59 planned model calls. The geometric validity flag checks endpoint preservation and a maximum adjacent mobile-subset RMSD. Separate geometry filters reject undersized contacts involving reactive atoms. Energies are always referred to the initial endpoint of the same run.
+
+For a path with selected and intermediate-check structures $\mathcal S$, the manuscript energy proxy is $\max_{\mathbf R\in\mathcal S}\,[E(\mathbf R)-E(\mathbf R_\mathrm{initial})]$. It is \emph{not} a converged transition-state barrier. A small midpoint increment does not prove that a continuous band avoids a narrower saddle. The full JSON summaries expose the relevant flags and numerical inputs for independent re-analysis.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.91\linewidth]{figS2_midpoint_guard.pdf}
+\caption{Illustration of why energy checks between the selected nodes are part of the reported budget. For Li passage through a rigid 1,801-atom graphene supercell, the midpoint probes an energetic region above the highest sampled node.}
+\label{figs:midpoint}
+\end{figure}
+
+\section{S5. Fixed-budget scaling data}
+\begin{longtable}{@{}p{.34\linewidth}rrrr@{}}
+\caption{Scaling of the original selected-path workflow. Times and memory are recorded process measurements on LCCMat; different node occupancy and runtime conditions preclude interpreting these as controlled, single-node microbenchmarks.}\\
+\toprule
+Case & Atoms & Calls & Peak (eV) & Wall (s)\\
+\midrule\endfirsthead
+\toprule
+Case & Atoms & Calls & Peak (eV) & Wall (s)\\
+\midrule\endhead
+H$_2$/Ag(111) & 29 & 59 & 1.318336 & 26.2\\
+H$_2$/Ag(111) & 110 & 59 & 1.318115 & 84.6\\
+H$_2$/Ag(111) & 434 & 59 & 1.318115 & 356.6\\
+H$_2$/Ag(111) & 974 & 59 & 1.318115 & 730.9\\
+H$_2$/Ag(111), linear & 974 & 17 & 1.645020 & 137.3\\
+H$_2$/Ag(111), sparse & 974 & 31 & 1.305908 & 248.0\\
+Li/graphene, permeation & 51 & 53 & 12.084137 & 25.6\\
+Li/graphene, permeation & 201 & 53 & 12.082520 & 93.0\\
+Li/graphene, permeation & 801 & 53 & 12.082520 & 437.8\\
+Li/graphene, permeation & 1801 & 53 & 12.082031 & 869.0\\
+Li/graphene, permeation & 1801 & 17 & 12.082031 & 262.5\\
+Li/graphene, permeation & 1801 & 28 & 12.082031 & 402.9\\
+Li/graphene, permeation & 3201 & 42 & 12.083984 & 1087.6\\
+Li/graphene, lateral & 51 & 17 & 0.510803 & 10.2\\
+Li/graphene, lateral & 51 & 31 & 0.510803 & 11.6\\
+Li/graphene, lateral & 801 & 17 & 0.510742 & 117.6\\
+Li/graphene, lateral & 801 & 31 & 0.510742 & 236.9\\
+Li/graphene, lateral & 3201 & 17 & 0.511719 & 526.2\\
+Li/graphene, lateral & 3201 & 31 & 0.511719 & 905.9\\
+\bottomrule
+\end{longtable}
+The 3,201-atom Li-permeation test required approximately 11.4 GiB peak resident process memory. Inference time therefore remains material for large structures even when the \emph{count} of evaluations is kept small.
+
+\section{S6. Hydrogen dissociation on Ag(111): 12 random-seed results}
+\begin{table}[h]
+\centering
+\caption{Original 31-model-evaluation screen for H$_2$ dissociation on frozen Ag(111), 974 atoms. The linear 17-call reference is 1.645020 eV. All screened paths passed the programmed continuity and collision filters.}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Seed & Audited peak (eV) & Relative to 17-call linear\\
+\midrule
+1 & 1.645020 & Tie\\
+2 & 1.412354 & Lower\\
+3 & 1.586670 & Lower\\
+5 & 1.601563 & Lower\\
+7 & 1.586182 & Lower\\
+11 & 1.452393 & Lower\\
+17 & 1.305908 & Lower\\
+19 & 1.452393 & Lower\\
+23 & 1.645020 & Tie\\
+29 & 1.645020 & Tie\\
+41 & 1.500000 & Lower\\
+73 & 1.645020 & Tie\\
+\midrule
+Mean & 1.539795 & 8/12 lower\\
+Sample SD & 0.112920 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+A distribution of screened maxima is more informative than a single favorable seed when comparing close candidates. The table is an assessment of the path-screening model, not a confidence interval on the physical activation barrier.
+
+\section{S7. Independent path and energetic checks}
+The core code verifies identical input atom mappings and periodic cells, checks that only selected atoms are displaced in the fixed-environment mode, filters short contacts, confirms endpoint preservation, computes the largest adjacent mobile-subset RMSD, and evaluates a set of inter-image midpoint energies. The independent audit source and associated CSV file are included. In the retained example series, all archived complete fixed-environment paths passed the specified geometric checks. These filters do not independently verify the Hessian signature of a transition state.
+
+For H$_2$ dissociation, additional useful observables are the H--H distance and nearest H--Ag contact. For Li motion above graphene, the height of Li above the local C network and its nearest Li--C contact help detect unintended penetration or unphysical overlap. These quantities are easy to recompute from the archived extended XYZ trajectories.
+
+A \emph{separate, out-of-budget} 51-atom frozen-carbon CI-NEB calculation was carried out with MACE for Li lateral diffusion. The recorded maxima were \SI{0.125458}{\electronvolt} from a linear initial band and \SI{0.125732}{\electronvolt} from an alternative initial band; both calculations met their numerical convergence checks and preserved the frozen C coordinates. The runs consumed 909 and 882 energy/force evaluations, respectively. They are included as \emph{supporting validation records}, not as part of the screening cost or as DFT references. Their difference from the original 31-evaluation candidate path reflects the purpose and limitations of sparse screening; it should not be hidden in a submission.
+
+\section{S8. Reproducibility and extensibility for future users and AI assistants}
+The companion archive uses a conventional directory structure. The custom-case launcher accepts user-defined mapped endpoints, in addition to the predefined cases:
+\Needspace{28\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+reproduces.zip
+  README_FIRST.md
+  AI_HANDOFF.md
+  MANIFEST_SHA256.json
+  tools/{show_atom_indices.py,verify_archive.py}
+  examples/{run_case.py,run_custom.py}
+  NEB/
+    cases/H/stochastic_source.py
+    visualizar_indices.py
+    common/direct_neb_engine.py
+    benchmarks/GENERALIZACAO_ESCALA_20261213/
+      triar_caminho_generalizavel.py
+      selection_core_extracted.py
+      Li_*/input/{initial.xyz,final.xyz}
+      Li_*/runs/*/{results_summary.json,...}
+      H2_*/input/{initial.xyz,final.xyz}
+      H2_*/runs/*/{selected_path.xyz,...}
+  validation/
+  figures/{*.pdf,*.png,make_figures.py,...}
+\end{lstlisting}
+\end{minipage}
+
+These are representative paths; the exact content list and SHA-256 hashes are recorded in \texttt{MANIFEST\_SHA256.json}. A fully independent researcher may change the endpoint files, atom indices, potential, seed, or sampling budget; the first run should use \texttt{--validate-only} to check atom ordering, geometry, and expected model calls without invoking a potential.
+
+\textbf{HPC portability.} The archive includes source copies adapted solely to resolve relative paths from the extracted archive root; this allows a local workstation or a different PBS environment to use the same code. Scientific data and core selection equations are not altered by these path adjustments. On a CPU-only workstation, one can explicitly set \texttt{NEB\_FAST\_ALLOW\_LOCAL=1}. On an HPC resource, the examples should be launched under its scheduler rather than on a shared login node.
+
+\textbf{Model limitations.} The MACE model weights are fetched from the original model distributor on first use and are not vendored in the archive. Versions, output hashes, and dependency instructions are listed in the environment report. The user must verify the potential's validity and licensing for the new chemistry.
+
+\textbf{Reuse by another AI.} The archive's \texttt{AI\_HANDOFF.md} states the scientific goal, the exact already-completed evidence, the user interface and indexing conventions, the meanings of reported energies, and the limits of the current benchmarks. It explicitly requests that downstream assistants never silently replace the original selector or claim TS/MEP convergence and that no new HPC calculations be launched without a specific scientific requirement.
+
+\section{S9. Files and plotting quality}
+The main figures and supplementary figures were generated directly from the accompanying numerical outputs by the included Matplotlib source scripts, without new MACE calculations. Each figure is supplied both as a vector PDF (preferred for Overleaf typesetting) and as a PNG exported at 600 dpi. Text labels, tick marks, and numeric callouts are rendered in sufficiently large fonts to remain legible after insertion at page width. In the plotting source, legends are positioned away from the main data traces, and the data and axes remain editable.
+
+\section{S10. Checklist before submission}
+The authors must complete real author names, ORCID IDs, affiliations, email, verified funding and acknowledgments, the license statements for redistributed files, and a public permanent dataset identifier. The manuscript is prepared for JCTC in the \texttt{achemso} LaTeX workflow; ACS submission may require a manuscript PDF and native LaTeX ZIP as separate items. The Supporting Information should be uploaded in the appropriate supporting-file category. The present archives intentionally make no representation that the article or dataset has already been submitted or made public.
+
+\end{document}

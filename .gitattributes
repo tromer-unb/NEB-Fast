@@ -1,0 +1,8 @@
+# Preserve the original experimental CSV/XYZ bytes (some files use CRLF).
+# Do not rewrite numerical archives merely to satisfy whitespace linters.
+*.csv -text -whitespace
+*.xyz -text
+*.pdf binary
+*.png binary
+*.svg text eol=lf
+scientific_reference/visualizar_indices_original.py -whitespace

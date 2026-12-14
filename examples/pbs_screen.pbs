@@ -1,0 +1,24 @@
+#!/bin/bash
+# Generic PBS/Torque template for a SINGLE small example, not an array job.
+# Inspect the site-specific resource policies before using it.
+#PBS -N NEBFastLi
+#PBS -l select=1:ncpus=4:mem=12gb
+#PBS -l walltime=02:00:00
+#PBS -j oe
+set -euo pipefail
+cd "${PBS_O_WORKDIR:?Submit PBS from the NEB-Fast repository root}"
+# Conda initialization location is machine specific. Adapt as needed:
+if [ -f "${HOME}/miniconda3/etc/profile.d/conda.sh" ]; then
+  source "${HOME}/miniconda3/etc/profile.d/conda.sh"
+elif [ -f "${HOME}/.anaconda3/etc/profile.d/conda.sh" ]; then
+  source "${HOME}/.anaconda3/etc/profile.d/conda.sh"
+else
+  echo "Edit this PBS script to activate your local conda environment";exit 2
+fi
+conda activate neb-fast
+export OMP_NUM_THREADS=4
+export MKL_NUM_THREADS=4
+export OPENBLAS_NUM_THREADS=4
+neb-fast example li-diffusion \
+  --run --out "results/pbs-li-diffusion-${PBS_JOBID}" \
+  --images 9 --candidates 2 --midpoints 1 --seed 17

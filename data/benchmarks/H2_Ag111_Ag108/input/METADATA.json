@@ -1,0 +1,24 @@
+{
+  "case": "H2_Ag111_Ag108",
+  "n_atoms": 110,
+  "n_Ag": 108,
+  "n_reactive_H": 2,
+  "mobile_indices": [
+    0,
+    1
+  ],
+  "replication": [
+    2,
+    2,
+    1
+  ],
+  "original_CI_NEB_eV": 0.5191956,
+  "input_source": "/home/tromer/NEB/benchmarks/DISSOCIACOES_AJUSTADAS_20261207/H2_Ag111/runs/mace_mp_n17",
+  "source_SHA256": {
+    "initial": "f577b9787b1a25e37993680d13c4e71c48264f59ecde2cfbb831cc4c3b7df360",
+    "final": "50c8fa3f0480cceaa28bb7585e59de59895c595ce46121e54a1d6820fb4d4c12"
+  },
+  "warning": "Tiled averaged small slab, not separately relaxed large slab. Fixed-environment path proxy, not absolute activation energy.",
+  "initial_HH_A": 0.7488905296135454,
+  "final_HH_A": 2.032125773944099
+}

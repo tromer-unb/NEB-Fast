@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a reproducible error in NEB Fast
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not post private structures, credentials or proprietary model weights."
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What failed? What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Minimal command and stack trace
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - pip / workstation
+        - conda / workstation
+        - PBS / HPC
+        - GitHub Actions (offline)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Reproducer
+      description: Use an archived example where possible; share only nonsensitive files.

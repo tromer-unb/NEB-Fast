@@ -1,0 +1,5 @@
+# Require maintainers' review for core code and research records.
+/src/ @tromer-unb
+/data/ @tromer-unb
+/paper/ @tromer-unb
+/.github/ @tromer-unb

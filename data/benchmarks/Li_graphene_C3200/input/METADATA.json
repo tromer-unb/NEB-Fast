@@ -1,0 +1,52 @@
+{
+  "case": "Li_graphene_C3200",
+  "replication": [
+    8,
+    8,
+    1
+  ],
+  "n_atoms": 3201,
+  "n_carbon": 3200,
+  "n_li": 1,
+  "mobile_indices": [
+    0
+  ],
+  "atom_mapping": "Li atom index 0; carbons 1..N-1 unchanged across endpoints",
+  "seed_source": "/home/tromer/NEB/benchmarks/ALKALI_PERMEATION_20261130/runs/C50_pristine_Li_mace_mp",
+  "source_SHA256": {
+    "initial": "930868755cfb76ffd2a3b0bb91e97cba9dc48c87d8e423ba0fbd1815205475c4",
+    "final": "bfe1d70731288006ffc605caddfa7358ebceee954a8b4dabcb477028c2520b89"
+  },
+  "carbon_endpoints_average": "Mean carbon initial/final positions from C50 individually relaxed endpoints; repeated periodically, and fixed in screening",
+  "warning": "C50 geometry is tiled, NOT independently optimized large-cell adsorption or activated state. This tests algorithmic applicability/size cost, not finite-size convergence of a fully relaxed barrier.",
+  "surface_cell_A": [
+    [
+      98.4,
+      0.0,
+      6.0252622518049784e-15
+    ],
+    [
+      -49.20000000000004,
+      85.21689973238875,
+      6.0252622518049784e-15
+    ],
+    [
+      0.0,
+      0.0,
+      20.0
+    ]
+  ],
+  "initial_Li_xyz_A": [
+    27.059999979999983,
+    48.28957648619438,
+    8.196456530000006
+  ],
+  "final_Li_xyz_A": [
+    27.059999979999983,
+    48.28957648619438,
+    11.803543470000005
+  ],
+  "Li_path_length_A": 3.6070869399999985,
+  "original_small_CI_eV": 8.561951,
+  "model": "MACE-MP medium 2023 CPU, fixed substrate screening"
+}
